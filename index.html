@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090c12">
+<meta name="description" content="PhishGuard is a local, heuristic-based URL risk auditor.">
+<title>PhishGuard — URL Risk Auditor</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#090c12;--panel:#101620;--panel-2:#131c28;--panel-3:#0c121b;
+  --line:rgba(222,233,248,.09);--line-strong:rgba(222,233,248,.16);
+  --text:#e7edf5;--muted:#8d9aab;--faint:#647184;
+  --green:#10b981;--amber:#f59e0b;--red:#ef4444;--blue:#8ca7d6;
+  --radius:15px;--shadow:0 18px 55px rgba(0,0,0,.24);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:
+ radial-gradient(ellipse at 50% -18%,rgba(84,111,153,.13),transparent 42%),
+ radial-gradient(ellipse at 100% 45%,rgba(45,67,97,.08),transparent 38%),var(--bg);
+ color:var(--text);font-size:14px;line-height:1.55;letter-spacing:-.012em}
+button,input{font:inherit}
+button{cursor:pointer}
+a{color:inherit}
+.shell{width:min(1180px,calc(100% - 44px));margin:0 auto}
+.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:16px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(140,167,214,.25);border-radius:10px;background:#131e2d;color:#b9cbed}
+.brand-mark svg{width:19px;height:19px}
+.brand-name{font-size:15px;font-weight:720;letter-spacing:-.04em}
+.brand-sub{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--faint);letter-spacing:.11em;text-transform:uppercase}
+.top-meta{display:flex;align-items:center;gap:18px}
+.system-state{display:flex;align-items:center;gap:8px;color:var(--muted);font:10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.state-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.10)}
+.method-btn,.quiet-btn{border:1px solid var(--line-strong);border-radius:9px;background:rgba(255,255,255,.025);color:#c7d1df;padding:8px 12px;font-size:11px;font-weight:650;white-space:nowrap;transition:background .18s,border-color .18s,color .18s}
+.method-btn:hover,.quiet-btn:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.25);color:#fff}
+main{padding:52px 0 66px}
+.hero{max-width:760px;margin-bottom:32px}
+.eyebrow{display:flex;align-items:center;gap:9px;color:#91a2b8;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;letter-spacing:.14em;margin-bottom:14px}
+.eyebrow:before{content:"";width:18px;height:1px;background:#657c9e}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.04;letter-spacing:-.065em;margin:0;font-weight:690}
+h1 span{color:#8da5c7}
+.lede{max-width:620px;color:var(--muted);font-size:14px;margin:17px 0 0;line-height:1.7}
+.command-panel,.panel{background:linear-gradient(145deg,rgba(19,28,40,.94),rgba(14,21,31,.96));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.command-panel{padding:19px;margin-bottom:18px}
+.panel-kicker{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.kicker{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#8b9bb0;letter-spacing:.12em;text-transform:uppercase}
+.local-tag{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#7c8b9f}
+.input-row{display:flex;gap:10px}
+.input-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:11px;border:1px solid var(--line-strong);background:#090f18;border-radius:10px;padding:0 14px;transition:border-color .18s,box-shadow .18s}
+.input-wrap:focus-within{border-color:rgba(140,167,214,.58);box-shadow:0 0 0 3px rgba(110,142,190,.10)}
+.input-icon{color:#8192aa;flex:0 0 auto;font:12px ui-monospace,monospace}
+#urlInput{width:100%;min-width:0;height:48px;border:0;outline:0;background:transparent;color:#e9f0f8;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.025em}
+#urlInput::placeholder{color:#59677a}
+.scan-btn{border:1px solid rgba(151,176,214,.28);background:#25364d;color:#eef4fc;border-radius:10px;padding:0 20px;font-size:12px;font-weight:680;white-space:nowrap;transition:background .18s,transform .18s,border-color .18s}
+.scan-btn:hover{background:#304866;border-color:rgba(180,202,235,.42)}
+.scan-btn:active{transform:translateY(1px)}
+.sample-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.sample-label{color:var(--faint);font:10px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
+.sample-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.018);color:#aebaca;font:10px ui-monospace,monospace;transition:background .18s,border-color .18s,color .18s}
+.sample-pill:hover{background:rgba(255,255,255,.06);border-color:var(--line-strong);color:#eef3f9}
+.pill-dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.sample-pill.risky .pill-dot{background:var(--red)}
+.sample-pill.caution .pill-dot{background:var(--amber)}
+.grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);gap:18px;align-items:start}
+.panel{padding:20px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+.panel-title{font-size:13px;font-weight:680;letter-spacing:-.025em}
+.panel-index{color:var(--faint);font:10px ui-monospace,monospace;letter-spacing:.08em}
+.empty-state{min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;border:1px dashed rgba(211,225,245,.11);border-radius:11px;background:rgba(5,10,17,.2)}
+.empty-icon{width:42px;height:42px;border:1px solid var(--line-strong);border-radius:12px;display:grid;place-items:center;color:#8094b1;margin-bottom:14px}
+.empty-title{font-size:13px;font-weight:650}
+.empty-copy{max-width:270px;color:var(--faint);font-size:11px;margin:5px 0 0;line-height:1.6}
+.result-top{display:flex;align-items:center;gap:18px;padding:2px 0 18px;border-bottom:1px solid var(--line)}
+.score-ring{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;position:relative;flex:0 0 auto;background:conic-gradient(var(--score-color,var(--green)) var(--score-angle,0deg),rgba(255,255,255,.07) 0)}
+.score-ring:before{content:"";position:absolute;inset:6px;border-radius:50%;background:#111a25;border:1px solid var(--line)}
+.score-inner{position:relative;text-align:center;line-height:1}
+.score-number{font-size:29px;font-weight:720;letter-spacing:-.07em;font-variant-numeric:tabular-nums}
+.score-unit{font:9px ui-monospace,monospace;color:var(--faint);margin-top:5px}
+.result-summary{min-width:0}
+.verdict{display:inline-flex;align-items:center;gap:7px;border-radius:6px;padding:4px 8px;background:rgba(16,185,129,.10);color:var(--green);font:10px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+.verdict:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.verdict.suspicious{background:rgba(245,158,11,.10);color:var(--amber)}
+.verdict.high{background:rgba(239,68,68,.10);color:var(--red)}
+.result-heading{font-size:16px;font-weight:680;letter-spacing:-.035em;margin:8px 0 3px}
+.result-note{font-size:11px;color:var(--muted);margin:0}
+.scanned-url{margin:16px 0;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#0b121c;color:#aebbd0;font:11px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.section-label{color:var(--faint);font:10px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;margin:17px 0 9px}
+.anatomy{display:flex;flex-wrap:wrap;gap:6px}
+.anatomy-chip{max-width:100%;padding:5px 7px;border-radius:5px;background:rgba(135,159,192,.08);border:1px solid rgba(135,159,192,.12);color:#a9b8cd;font:10px ui-monospace,monospace;overflow-wrap:anywhere}
+.finding-list{display:grid;gap:7px}
+.finding{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.018)}
+.finding-name{font-size:11px;color:#c4cfdd}
+.finding-detail{font-size:10px;color:var(--faint);margin-top:2px}
+.finding-weight{font:11px ui-monospace,monospace;color:var(--amber);white-space:nowrap}
+.finding.pass .finding-weight{color:var(--green)}
+.history-panel{margin-top:18px}
+.history-actions{display:flex;align-items:center;gap:8px}
+.history-count{color:var(--faint);font:10px ui-monospace,monospace}
+.table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#344256 transparent;border:1px solid var(--line);border-radius:9px}
+.history-table{width:100%;min-width:650px;border-collapse:collapse;text-align:left}
+.history-table th{background:rgba(255,255,255,.025);color:#718096;font:9px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em;padding:11px 13px;white-space:nowrap}
+.history-table td{padding:12px 13px;border-top:1px solid var(--line);font-size:11px;color:#b6c1d0;white-space:nowrap}
+.history-table tbody tr{transition:background .18s}
+.history-table tbody tr:hover{background:rgba(255,255,255,.025)}
+.url-cell{max-width:380px;overflow:hidden;text-overflow:ellipsis;font:10px ui-monospace,monospace!important;color:#d0d9e5!important}
+.table-score{font:11px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.mini-status{display:inline-flex;align-items:center;gap:6px;font:9px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
+.mini-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.mini-status.safe{color:var(--green)}.mini-status.suspicious{color:var(--amber)}.mini-status.high{color:var(--red)}
+.row-open{border:0;background:transparent;color:#91a7c8;font-size:10px;padding:3px 0}
+.row-open:hover{color:#dbe7f8}
+.no-history{text-align:center;color:var(--faint)!important;padding:24px!important}
+.footer{display:flex;justify-content:space-between;gap:20px;padding:22px 2px 0;color:#657286;font:10px ui-monospace,monospace}
+.footer span:last-child{text-align:right}
+.modal-backdrop{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(2,5,9,.76);backdrop-filter:blur(8px)}
+.modal-backdrop.open{display:flex}
+.modal{width:min(620px,100%);max-height:min(84vh,760px);overflow-y:auto;background:#111a25;border:1px solid var(--line-strong);border-radius:15px;box-shadow:0 30px 100px rgba(0,0,0,.55);padding:23px}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:17px}
+.modal-title{font-size:19px;font-weight:690;letter-spacing:-.045em;margin:0}
+.modal-sub{color:var(--muted);font-size:11px;margin:5px 0 0}
+.close-btn{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:transparent;color:#aebbd0;font-size:17px;line-height:1}
+.modal h3{font-size:11px;color:#d5deea;margin:18px 0 7px}
+.modal p,.modal li{font-size:11px;color:#95a3b5;line-height:1.7}
+.rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.rule-item{display:flex;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid var(--line);border-radius:7px;color:#aebaca;font-size:10px}
+.rule-item b{color:#d7e0eb;font:10px ui-monospace,monospace;white-space:nowrap}
+.modal-note{padding:11px 12px;background:rgba(140,167,214,.07);border:1px solid rgba(140,167,214,.14);border-radius:8px}
+.toast{position:fixed;z-index:30;bottom:22px;left:50%;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:#1a2635;border:1px solid var(--line-strong);border-radius:8px;padding:9px 13px;color:#dbe5f2;font-size:11px;transition:opacity .18s,transform .18s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){
+ .shell{width:min(100% - 30px,600px)}main{padding:36px 0 48px}
+ .grid{grid-template-columns:1fr}.hero{margin-bottom:24px}
+ .panel{padding:16px}.command-panel{padding:15px}
+ .result-top{gap:14px}.score-ring{width:80px;height:80px}
+ .history-panel{margin-top:14px}.footer{font-size:9px}
+}
+@media(max-width:480px){
+ .topbar{height:66px}.brand-sub{display:none}.top-meta{gap:10px}
+ .system-state{font-size:9px;gap:6px}.method-btn{padding:8px 9px;font-size:10px}
+ h1{font-size:38px}.lede{font-size:12px}
+ .input-row{flex-direction:column}.scan-btn{height:44px}
+ .sample-row{gap:6px}.sample-pill{font-size:9px;padding:6px 7px}
+ .result-top{align-items:flex-start}.score-ring{width:72px;height:72px}
+ .score-number{font-size:25px}.result-heading{font-size:14px}
+ .rule-grid{grid-template-columns:1fr}
+ .footer{flex-direction:column;gap:6px}.footer span:last-child{text-align:left}
+ .modal{padding:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3 20 6v5.5c0 5-3.4 8.1-8 9.5-4.6-1.4-8-4.5-8-9.5V6l8-3Z"/><path d="m8.7 12 2.1 2.1 4.6-4.7"/></svg>
+      </div>
+      <div><div class="brand-name">PhishGuard</div><div class="brand-sub">Heuristic URL auditor</div></div>
+    </div>
+    <div class="top-meta">
+      <div class="system-state"><span class="state-dot"></span>Local analysis</div>
+      <button class="method-btn" id="methodologyBtn" type="button">Methodology ↗</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow">Security observability / 001</div>
+      <h1>Look closer.<br><span>Click safer.</span></h1>
+      <p class="lede">Inspect a URL for common phishing signals using a transparent, deterministic heuristic model. Analysis runs locally in your browser; no URL is submitted to a server.</p>
+    </section>
+
+    <section class="command-panel" aria-label="URL scanner">
+      <div class="panel-kicker"><span class="kicker">Target address</span><span class="local-tag">CLIENT-SIDE · NO API</span></div>
+      <form id="scanForm" class="input-row">
+        <div class="input-wrap">
+          <span class="input-icon" aria-hidden="true">↳</span>
+          <input id="urlInput" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.com/login" aria-label="URL to scan" required>
+        </div>
+        <button class="scan-btn" type="submit">Analyze URL <span aria-hidden="true">→</span></button>
+      </form>
+      <div class="sample-row">
+        <span class="sample-label">Try sample</span>
+        <button class="sample-pill" type="button" data-url="https://github.com"><span class="pill-dot"></span>github.com</button>
+        <button class="sample-pill" type="button" data-url="https://accounts.google.com"><span class="pill-dot"></span>accounts.google.com</button>
+        <button class="sample-pill" type="button" data-url="https://apple.com"><span class="pill-dot"></span>apple.com</button>
+        <button class="sample-pill risky" type="button" data-url="http://192.168.1.10/paypal-login"><span class="pill-dot"></span>raw IP / brand</button>
+        <button class="sample-pill risky" type="button" data-url="https://paypal.example-security-check.xyz/login"><span class="pill-dot"></span>brand lookalike</button>
+        <button class="sample-pill caution" type="button" data-url="https://bit.ly/3Example"><span class="pill-dot"></span>short URL</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="panel" aria-live="polite">
+        <div class="panel-head"><div class="panel-title">Scan assessment</div><div class="panel-index">01 / RESULT</div></div>
+        <div id="resultContent">
+          <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">⌕</div>
+            <div class="empty-title">Awaiting a target</div>
+            <p class="empty-copy">Enter a URL above or select a sample to generate a local risk assessment.</p>
+          </div>
+        </div>
+      </article>
+      <aside class="panel">
+        <div class="panel-head"><div class="panel-title">Analysis model</div><div class="panel-index">02 / SIGNALS</div></div>
+        <div class="section-label" style="margin-top:0">Scoring bands</div>
+        <div class="finding-list">
+          <div class="finding pass"><div><div class="finding-name">Low signal</div><div class="finding-detail">0–29 · No major indicators found</div></div><span class="finding-weight">SAFE</span></div>
+          <div class="finding"><div><div class="finding-name">Elevated signal</div><div class="finding-detail">30–59 · Review before proceeding</div></div><span class="finding-weight">REVIEW</span></div>
+          <div class="finding"><div><div class="finding-name">High signal</div><div class="finding-detail">60–100 · Strong warning indicators</div></div><span class="finding-weight" style="color:var(--red)">ALERT</span></div>
+        </div>
+        <div class="section-label">What gets inspected</div>
+        <div class="anatomy">
+          <span class="anatomy-chip">scheme</span><span class="anatomy-chip">hostname</span><span class="anatomy-chip">subdomains</span><span class="anatomy-chip">port</span><span class="anatomy-chip">path</span><span class="anatomy-chip">query</span><span class="anatomy-chip">encoding</span>
+        </div>
+        <div class="section-label">Interpretation</div>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7;margin:0">A score is a screening signal, not proof that a site is malicious or safe. Check the domain carefully and use trusted channels before entering credentials or personal information.</p>
+      </aside>
+    </section>
+
+    <section class="panel history-panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Recent scan history</div><div class="panel-index" style="margin-top:3px">LOCAL SESSION ARCHIVE · LAST 10</div></div>
+        <div class="history-actions"><span class="history-count" id="historyCount">0 / 10</span><button class="quiet-btn" id="clearHistoryBtn" type="button">Clear history</button></div>
+      </div>
+      <div class="table-scroll" role="region" aria-label="Scan history table" tabindex="0">
+        <table class="history-table">
+          <thead><tr><th>Target URL</th><th>Risk score</th><th>Assessment</th><th>Scanned</th><th>Action</th></tr></thead>
+          <tbody id="historyBody"><tr><td colspan="5" class="no-history">No scans recorded yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer"><span>PHISHGUARD / HEURISTIC ENGINE V1.0</span><span>LOCAL-FIRST · EDUCATIONAL SECURITY TOOL</span></footer>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="methodologyModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 class="modal-title" id="modalTitle">Methodology & scoring</h2><p class="modal-sub">Transparent rules · deterministic analysis · no external API</p></div>
+      <button class="close-btn" id="closeModalBtn" type="button" aria-label="Close methodology">×</button>
+    </div>
+    <p>PhishGuard parses the submitted URL and adds points when it detects common patterns associated with deceptive links. The raw total is capped at 100. Multiple signals can contribute to one result.</p>
+    <h3>12 heuristic checks</h3>
+    <div class="rule-grid">
+      <div class="rule-item"><span>Missing HTTPS</span><b>+15</b></div>
+      <div class="rule-item"><span>Raw IP hostname</span><b>+35</b></div>
+      <div class="rule-item"><span>Punycode hostname</span><b>+35</b></div>
+      <div class="rule-item"><span>Suspicious TLD</span><b>+20</b></div>
+      <div class="rule-item"><span>Brand impersonation</span><b>+30</b></div>
+      <div class="rule-item"><span>Deep subdomain chain</span><b>+15</b></div>
+      <div class="rule-item"><span>@ URL obfuscation</span><b>+30</b></div>
+      <div class="rule-item"><span>Long URL (&gt;120 chars)</span><b>+10</b></div>
+      <div class="rule-item"><span>Noisy / hyphenated domain</span><b>+10</b></div>
+      <div class="rule-item"><span>Known URL shortener</span><b>+15</b></div>
+      <div class="rule-item"><span>Credential-related terms</span><b>+15</b></div>
+      <div class="rule-item"><span>Non-standard port</span><b>+15</b></div>
+    </div>
+    <h3>Score interpretation</h3>
+    <ul><li><b>0–29 · Safe:</b> fewer heuristic signals were detected.</li><li><b>30–59 · Suspicious:</b> verify the destination independently.</li><li><b>60–100 · High risk:</b> do not trust the URL based on appearance alone.</li></ul>
+    <div class="modal-note"><p style="margin:0;color:#aebdd0">Important limitation: this is a static heuristic auditor, not a reputation service, malware scanner, browser isolation system, or AI classifier. It does not fetch the website, inspect page content, validate certificates, or guarantee safety. Legitimate URLs can trigger warnings, and new phishing URLs can evade these rules.</p></div>
+    <h3>Privacy</h3>
+    <p>URL analysis happens in the current browser tab. Scan history is stored in this browser's localStorage and can be cleared at any time. Avoid scanning URLs that contain private access tokens or personal information.</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+const HISTORY_KEY = "phishguard_scan_history";
+const MAX_HISTORY = 10;
+
+const BRAND_DOMAINS = {
+  google: ["google.com", "google.co.uk", "google.ca", "google.de", "google.fr", "google.com.au"],
+  apple: ["apple.com", "icloud.com"],
+  paypal: ["paypal.com"],
+  microsoft: ["microsoft.com", "live.com", "outlook.com"],
+  amazon: ["amazon.com", "amazon.co.uk", "amazon.de", "amazon.ca"],
+  facebook: ["facebook.com", "fb.com", "meta.com"],
+  instagram: ["instagram.com"],
+  netflix: ["netflix.com"],
+  github: ["github.com"],
+  linkedin: ["linkedin.com"]
+};
+const SUSPICIOUS_TLDS = new Set(["xyz","top","click","link","work","gq","tk","ml","cf","ga","rest","fit","country","stream","download","support","zip","mov"]);
+const SHORTENERS = new Set(["bit.ly","tinyurl.com","t.co","goo.gl","ow.ly","is.gd","buff.ly","cutt.ly","rebrand.ly","shorturl.at","rb.gy"]);
+const CREDENTIAL_TERMS = ["login","log-in","signin","sign-in","verify","verification","password","passwd","credential","account","secure","update-payment","billing","wallet","recover","authenticate"];
+const BRAND_TOKENS = Object.keys(BRAND_DOMAINS);
+
+const scanForm = document.getElementById("scanForm");
+const urlInput = document.getElementById("urlInput");
+const resultContent = document.getElementById("resultContent");
+const historyBody = document.getElementById("historyBody");
+const historyCount = document.getElementById("historyCount");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+const methodologyBtn = document.getElementById("methodologyBtn");
+const methodologyModal = document.getElementById("methodologyModal");
+const closeModalBtn = document.getElementById("closeModalBtn");
+const toast = document.getElementById("toast");
+
+function normalizeUrl(input) {
+  const value = String(input || "").trim();
+  if (!value) throw new Error("Enter a URL to analyze.");
+  const candidate = /^[a-zA-Z][a-zA-Z\d+.-]*:\/\//.test(value) ? value : "https://" + value;
+  let parsed;
+  try { parsed = new URL(candidate); } catch (_) { throw new Error("That address could not be parsed. Check the URL and try again."); }
+  if (!["http:","https:"].includes(parsed.protocol)) throw new Error("Only HTTP and HTTPS URLs can be analyzed.");
+  if (!parsed.hostname) throw new Error("The URL must include a hostname.");
+  return { parsed, normalized: candidate };
+}
+function isIpAddress(host) {
+  const h = host.replace(/^\[|\]$/g,"");
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(h)) return h.split(".").every(n => Number(n) >= 0 && Number(n) <= 255);
+  return h.includes(":") && /^[\da-f:]+$/i.test(h);
+}
+function getRegistrableApprox(host) {
+  const parts = host.toLowerCase().split(".").filter(Boolean);
+  return parts.length >= 2 ? parts.slice(-2).join(".") : host.toLowerCase();
+}
+function brandImpersonation(host) {
+  const cleanHost = host.toLowerCase().replace(/\.$/,"");
+  const root = getRegistrableApprox(cleanHost);
+  const rootLabel = root.split(".")[0];
+  for (const brand of BRAND_TOKENS) {
+    const official = BRAND_DOMAINS[brand].some(domain => cleanHost === domain || cleanHost.endsWith("." + domain));
+    if (official) continue;
+    const mentionsBrand = cleanHost.split(".").some(part => part.includes(brand)) || rootLabel.includes(brand);
+    if (mentionsBrand) return brand;
+  }
+  return null;
+}
+function analyzeUrl(input) {
+  const { parsed, normalized } = normalizeUrl(input);
+  const host = parsed.hostname.toLowerCase();
+  const full = normalized.toLowerCase();
+  const findings = [];
+  let score = 0;
+  const add = (name, detail, points) => { score += points; findings.push({name,detail,points}); };
+
+  if (parsed.protocol !== "https:") add("Missing HTTPS","The address uses HTTP rather than encrypted HTTPS.",15);
+  if (isIpAddress(host)) add("Raw IP hostname","The destination is an IP address instead of a conventional domain.",35);
+  if (host.includes("xn--")) add("Punycode hostname","The hostname contains an encoded internationalized label.",35);
+  const tld = host.split(".").pop();
+  if (SUSPICIOUS_TLDS.has(tld)) add("Suspicious top-level domain","The hostname ends in a TLD frequently seen in disposable or deceptive URLs.",20);
+  const brand = brandImpersonation(host);
+  if (brand) add("Possible brand impersonation",`The hostname contains the brand name “${brand}” but is not on its known-domain allowlist.`,30);
+  const labels = host.split(".").filter(Boolean);
+  if (labels.length >= 5) add("Deep subdomain chain",`The hostname contains ${labels.length - 2} subdomain labels.`,15);
+  if (parsed.username || parsed.password || normalized.includes("@")) add("At-sign obfuscation","An @ symbol or embedded user information can disguise the actual destination host.",30);
+  if (normalized.length > 120) add("Unusually long URL",`The address contains ${normalized.length} characters (threshold: 120).`,10);
+  const domainLabel = labels.length > 1 ? labels[labels.length - 2] : labels[0] || "";
+  if ((domainLabel.match(/-/g) || []).length >= 2 || /[a-z]{5,}\d{3,}/i.test(domainLabel)) add("Noisy or hyphenated domain","The registered-domain label has multiple hyphens or a noisy letter/number pattern.",10);
+  if (SHORTENERS.has(host)) add("URL shortener","The hostname belongs to a commonly used URL-shortening service.",15);
+  if (CREDENTIAL_TERMS.some(term => full.includes(term))) add("Credential-related wording","The URL contains terms commonly used in account or credential prompts.",15);
+  if (parsed.port && !["80","443"].includes(parsed.port)) add("Non-standard port",`The URL explicitly specifies port ${parsed.port}.`,15);
+
+  score = Math.min(100, score);
+  const tier = score >= 60 ? "high" : score >= 30 ? "suspicious" : "safe";
+  const verdict = tier === "high" ? "High risk" : tier === "suspicious" ? "Suspicious" : "Low signal";
+  return { url: normalized, host, score, tier, verdict, findings, timestamp: Date.now() };
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function renderResult(result) {
+  const color = result.tier === "high" ? "var(--red)" : result.tier === "suspicious" ? "var(--amber)" : "var(--green)";
+  const angle = result.score * 3.6;
+  const findingsHtml = result.findings.length
+    ? result.findings.map(item => `<div class="finding"><div><div class="finding-name">${escapeHtml(item.name)}</div><div class="finding-detail">${escapeHtml(item.detail)}</div></div><span class="finding-weight">+${item.points}</span></div>`).join("")
+    : `<div class="finding pass"><div><div class="finding-name">No configured warning signals detected</div><div class="finding-detail">This does not establish that the destination is trustworthy.</div></div><span class="finding-weight">CLEAR</span></div>`;
+  const parts = new URL(result.url);
+  resultContent.innerHTML = `
+    <div class="result-top">
+      <div class="score-ring" style="--score-color:${color};--score-angle:${angle}deg"><div class="score-inner"><div class="score-number">${result.score}</div><div class="score-unit">/ 100</div></div></div>
+      <div class="result-summary"><span class="verdict ${result.tier}">${result.verdict}</span><div class="result-heading">${result.tier === "safe" ? "No major signals found" : result.tier === "suspicious" ? "Review this destination" : "Strong warning indicators"}</div><p class="result-note">${result.findings.length} of 12 heuristic checks triggered</p></div>
+    </div>
+    <div class="scanned-url">${escapeHtml(result.url)}</div>
+    <div class="section-label">URL anatomy</div>
+    <div class="anatomy">
+      <span class="anatomy-chip">${escapeHtml(parts.protocol.replace(":",""))}</span>
+      <span class="anatomy-chip">${escapeHtml(parts.hostname)}</span>
+      ${parts.port ? `<span class="anatomy-chip">port:${escapeHtml(parts.port)}</span>` : ""}
+      ${parts.pathname !== "/" ? `<span class="anatomy-chip">${escapeHtml(parts.pathname)}</span>` : ""}
+      ${parts.search ? `<span class="anatomy-chip">query${escapeHtml(parts.search)}</span>` : ""}
+    </div>
+    <div class="section-label">Triggered signals</div>
+    <div class="finding-list">${findingsHtml}</div>`;
+}
+function getHistory() {
+  try {
+    const value = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(value) ? value.slice(0,MAX_HISTORY) : [];
+  } catch (_) { return []; }
+}
+function saveHistory(items) {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0,MAX_HISTORY))); }
+  catch (_) { showToast("Browser storage is unavailable; this scan was not saved."); }
+}
+function addToHistory(result) {
+  const history = getHistory();
+  history.unshift({url:result.url,score:result.score,tier:result.tier,verdict:result.verdict,timestamp:result.timestamp});
+  saveHistory(history.slice(0,MAX_HISTORY));
+  renderHistory();
+}
+function renderHistory() {
+  const history = getHistory();
+  historyCount.textContent = `${history.length} / ${MAX_HISTORY}`;
+  if (!history.length) {
+    historyBody.innerHTML = '<tr><td colspan="5" class="no-history">No scans recorded yet.</td></tr>';
+    return;
+  }
+  historyBody.innerHTML = history.map((item,index) => {
+    const date = new Date(item.timestamp);
+    const dateText = Number.isNaN(date.getTime()) ? "—" : date.toLocaleString();
+    return `<tr>
+      <td class="url-cell" title="${escapeHtml(item.url)}">${escapeHtml(item.url)}</td>
+      <td><span class="table-score">${Number(item.score) || 0} / 100</span></td>
+      <td><span class="mini-status ${escapeHtml(item.tier)}">${escapeHtml(item.verdict)}</span></td>
+      <td>${escapeHtml(dateText)}</td>
+      <td><button class="row-open" type="button" data-history-index="${index}">View scan ↗</button></td>
+    </tr>`;
+  }).join("");
+}
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("show");
+  window.clearTimeout(showToast.timer);
+  showToast.timer = window.setTimeout(() => toast.classList.remove("show"),2200);
+}
+function runScan(value) {
+  try {
+    const result = analyzeUrl(value);
+    renderResult(result);
+    addToHistory(result);
+    urlInput.value = result.url;
+  } catch (error) {
+    showToast(error.message || "Unable to analyze this URL.");
+    urlInput.focus();
+  }
+}
+scanForm.addEventListener("submit", event => {
+  event.preventDefault();
+  runScan(urlInput.value);
+});
+document.querySelectorAll(".sample-pill").forEach(button => {
+  button.addEventListener("click", () => {
+    urlInput.value = button.dataset.url || "";
+    runScan(urlInput.value);
+  });
+});
+historyBody.addEventListener("click", event => {
+  const button = event.target.closest("[data-history-index]");
+  if (!button) return;
+  const item = getHistory()[Number(button.dataset.historyIndex)];
+  if (item) {
+    urlInput.value = item.url;
+    runScan(item.url);
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+});
+clearHistoryBtn.addEventListener("click", () => {
+  if (!getHistory().length) return showToast("History is already empty.");
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistory();
+  showToast("Local scan history cleared.");
+});
+function openModal() {
+  methodologyModal.classList.add("open");
+  closeModalBtn.focus();
+}
+function closeModal() {
+  methodologyModal.classList.remove("open");
+  methodologyBtn.focus();
+}
+methodologyBtn.addEventListener("click",openModal);
+closeModalBtn.addEventListener("click",closeModal);
+methodologyModal.addEventListener("click",event => {
+  if (event.target === methodologyModal) closeModal();
+});
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && methodologyModal.classList.contains("open")) closeModal();
+});
+renderHistory();
+</script>
+</body>
+</html>
